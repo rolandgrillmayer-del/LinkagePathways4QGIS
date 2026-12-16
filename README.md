@@ -1,151 +1,151 @@
-# Wildökologisches Widerstandsmodell (QGIS Processing Tool)
+# Wildlife Ecological Resistance Model (QGIS Processing Tool)
 
 ![QGIS](https://img.shields.io/badge/QGIS-3.x%20%7C%204.x-589632?logo=qgis&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-PyQGIS%20%7C%20GDAL%20%7C%20NumPy-3776AB?logo=python&logoColor=white)
-![Status](https://img.shields.io/badge/Toolbox-Landschafts--%20%26%20Wildtier%C3%B6kologie-2b5b84)
+![Category](https://img.shields.io/badge/Toolbox-Landscape%20%26%20Wildlife%20Ecology-2b5b84)
 
-Ein performanceoptimiertes Python-Werkzeug für die **QGIS Processing Toolbox** zur Berechnung räumlich expliziter wildökologischer Widerstandsraster (*Resistance Surfaces*). Das Modell kombiniert vier thematische Vektor-Eingangsdatensätze (**Waldgebiete/Gehölze**, **Siedlungskörper**, **Straßen**, **Sonstige Landbedeckung**), berücksichtigt positive und negative **distanzabhängige Raumwirkungen** und verknüpft die Einzellayer über ein **dynamisches arithmetisches Mittel**.
-
----
-
-## Inhaltsverzeichnis
-
-- [Funktionsumfang](#funktionsumfang)
-- [Gesamt-Workflow](#gesamt-workflow)
-- [Voraussetzungen & Installation](#voraussetzungen--installation)
-- [Verwendung](#verwendung)
-- [Methodik & Berechnungsregeln](#methodik--berechnungsregeln)
-  - [Einzellayer & Raumwirkungsfunktionen](#einzellayer--raumwirkungsfunktionen)
-  - [Overlay-Algorithmus & dynamische Mittelwertbildung](#overlay-algorithmus--dynamische-mittelwertbildung)
-- [Parameter-Dokumentation & Reproduzierbarkeit (.txt)](#parameter-dokumentation--reproduzierbarkeit-txt)
-- [Performance-Architektur](#performance-architektur)
-- [Ausgaben & QML-Farbskala](#ausgaben--qml-farbskala)
-- [Repository-Struktur](#repository-struktur)
+A performance-optimized Python processing algorithm for the **QGIS Processing Toolbox** designed to compute spatially explicit wildlife ecological resistance surfaces. The tool combines four thematic vector input datasets (**Forests/Woodlands**, **Settlements**, **Roads**, and **Other Land Cover**), models distance-dependent positive and negative **spatial effects**, and integrates all layers using a **dynamic arithmetic mean**.
 
 ---
 
-## Funktionsumfang
+## Table of Contents
 
-- **4 getrennte Vektor-Eingangsdatensätze** (Polygon) + frei definierbares **Untersuchungsgebiet** und **Rasterauflösung** in Metern.
-- **Interaktive Attribut-Zuweisung (Schritt 2):** Automatisches `distinct`-Auslesen aller eindeutigen Straßenkategorien (z. B. `EDGECAT`) und Landbedeckungsklassen (z. B. `FNAR_BEZEICHNUNG`) beim Start.
-- **Differenzierte Straßenbewertung:** Freie Auswahl der Straßenkategorien mit Raumwirkung inkl. individueller Beeinflussungsdistanz und eigenem Widerstandswert; nicht selektierte Kategorien erhalten keine Raumwirkung und einen anpassbaren Standard-Widerstand (`0.80`).
-- **Kleinstflächen-Regeln:** Sonderbehandlung für Kleinstwälder (`< 0,5 ha`: `25 m` Puffer, fixer Wert `0.05`) und Kleinstsiedlungen (`≤ 0,5 ha`: keine Raumwirkung, fixer Wert `1.00`).
-- **Randeffekt-Pufferung:** Automatische Erweiterung des Arbeitsrasters um die maximale Wirkungsdistanz (`±pad_px`), sodass außerhalb der Gebietsgrenze liegende Strukturen korrekt in das Untersuchungsgebiet hineinwirken.
-- **Hohe Rechengeschwindigkeit:** Direkte C++-Rasterung (`OGR → GDAL`) und SciPy-freie Connected-Components-Analyse (NumPy-RLE) für Datensätze mit mehreren Hunderttausend Polygonen.
-- **Vollständige Reproduzierbarkeit:** Export und Re-Import aller Einstellungen, Datenquellen und Wertzuweisungen als `.txt`-Konfigurationsdatei sowie automatische Erstellung einer **QML-Farbskala** (`0.01` Grün bis `1.00` Rot).
-
----
-
-## Gesamt-Workflow
-
-<!-- PLATZHALTER ABBILDUNG 1: Hier die Grafik "Wildökologisches Widerstandsmodell – QGIS-Tool & Gesamt-Workflow" ablegen -->
-![Gesamt-Workflow des QGIS-Tools Wildökologisches Widerstandsmodell](docs/abb1_gesamt_workflow.jpg)
-*Abbildung 1: Eingangsdatensätze, interaktive Zuweisung (Schritt 2), sechsstufige Verarbeitungspipeline und Ausgaben des QGIS-Werkzeugs.*
+- [Key Features](#key-features)
+- [Overall Workflow](#overall-workflow)
+- [Requirements & Installation](#requirements--installation)
+- [Usage](#usage)
+- [Methodology & Calculation Rules](#methodology--calculation-rules)
+  - [Individual Layers & Spatial Effect Functions](#individual-layers--spatial-effect-functions)
+  - [Overlay Algorithm & Dynamic Mean Calculation](#overlay-algorithm--dynamic-mean-calculation)
+- [Parameter Documentation & Reproducibility (.txt)](#parameter-documentation--reproducibility-txt)
+- [Performance Architecture](#performance-architecture)
+- [Outputs & QML Color Ramp](#outputs--qml-color-ramp)
+- [Repository Structure](#repository-structure)
 
 ---
 
-## Voraussetzungen & Installation
+## Key Features
 
-### Voraussetzungen
-- **QGIS 3.x** (getestet bis 3.44) oder **QGIS 4.x** (PyQt5- und PyQt6-kompatibel)
-- Standardmäßig in QGIS enthaltene Python-Bibliotheken: `osgeo` (GDAL/OGR), `numpy`, `qgis.core`, `processing`
-- *SciPy ist nicht erforderlich* (wird genutzt, falls vorhanden; ansonsten greift automatisch die integrierte NumPy-RLE-Engine)
-- **Koordinatensystem:** Das Untersuchungsgebiet muss in einem **projizierten Koordinatensystem mit Einheit Meter** vorliegen (z. B. `EPSG:31287`, `EPSG:31256`, `EPSG:25832`). Eingangsdatensätze mit abweichendem KBS werden automatisch transformiert.
+- **4 Separate Vector Input Datasets** (Polygon) plus a custom **Study Area** and user-defined **Raster Resolution** in meters.
+- **Interactive Attribute Assignment (Step 2):** Automatically extracts all `distinct` road categories (e.g., `EDGECAT`) and land cover classes upon execution.
+- **Differentiated Road Modeling:** Select road categories with spatial effects and assign individual influence distances and resistance values; unselected categories receive no spatial effect and a customizable default resistance (`0.80`).
+- **Small Patch Rules:** Dedicated handling for small woodlands (`< 0.5 ha`: `25 m` buffer, fixed value `0.05`) and small settlements (`≤ 0.5 ha`: no spatial effect, fixed value `1.00`).
+- **Edge-Effect Buffering:** Automatically expands the working raster by the maximum effect distance (`±pad_px`) so landscape features located just outside the study area boundary still propagate their spatial effects accurately inside.
+- **High Processing Speed:** Direct C++ rasterization (`OGR → GDAL`) and SciPy-free connected-components analysis (NumPy-RLE) capable of handling datasets with hundreds of thousands of polygons.
+- **Full Reproducibility:** Exports and re-imports all settings, layer sources, and class assignments via a human-readable `.txt` configuration file, and automatically generates a **QML color ramp** (`0.01` green to `1.00` red).
+
+---
+
+## Overall Workflow
+
+<!-- PLACEHOLDER FIGURE 1: Place the "Wildlife Ecological Resistance Model – QGIS Tool & Overall Workflow" graphic here -->
+![Overall Workflow of the Wildlife Ecological Resistance Model QGIS Tool](docs/fig1_overall_workflow.jpg)
+*Figure 1: Input datasets, interactive assignment (Step 2), six-step processing pipeline, and outputs of the QGIS tool.*
+
+---
+
+## Requirements & Installation
+
+### Requirements
+- **QGIS 3.x** (tested up to 3.44) or **QGIS 4.x** (PyQt5 and PyQt6 compatible)
+- Standard Python libraries bundled with QGIS: `osgeo` (GDAL/OGR), `numpy`, `qgis.core`, `processing`
+- *SciPy is not required* (automatically used if available; otherwise the built-in NumPy-RLE engine runs natively)
+- **Coordinate Reference System (CRS):** The study area must use a **projected CRS with meter units** (e.g., `EPSG:31287`, `EPSG:31256`, `EPSG:25832`). Input layers with differing CRSs are reprojected automatically.
 
 ### Installation in QGIS
-1. Datei `wildoekologisches_widerstandsmodell.py` herunterladen.
-2. In QGIS das Bedienfeld **Verarbeitungswerkzeuge** (`Strg + Alt + T`) öffnen.
-3. In der Werkzeugleiste auf das **Python-Symbol** (*Skripte*) klicken → **Skript zu Werkzeugkiste hinzufügen...** wählen und die `.py`-Datei selektieren.
-4. Das Werkzeug steht anschließend unter **Skripte → Landschafts- & Wildtierökologie → Wildökologisches Widerstandsmodell (4 Eingangsdatensätze)** zur Verfügung.
+1. Download `wildoekologisches_widerstandsmodell.py`.
+2. Open the **Processing Toolbox** in QGIS (`Ctrl + Alt + T`).
+3. Click the **Python icon** (*Scripts*) in the toolbox toolbar → **Add Script to Toolbox...** and select the `.py` file.
+4. The tool will appear under **Scripts → Landschafts- & Wildtierökologie → Wildökologisches Widerstandsmodell (4 Eingangsdatensätze)**.
 
 ---
 
-## Verwendung
+## Usage
 
-### Interaktiver Ablauf (2 Schritte)
-1. **Schritt 1 (Hauptdialog):**
-   - Die vier Eingangsdatensätze (*Waldgebiete/Gehölze*, *Siedlungskörper*, *Straßen*, *Sonstige Landbedeckung*) sowie das *Untersuchungsgebiet* und die *Rasterauflösung [m]* auswählen.
-   - Das *Straßenkategorie-Feld* (optional) und das *Klassenfeld* der sonstigen Landbedeckung bestimmen.
-   - Schwellenwerte (ha), Raumwirkungsdistanzen (m) sowie gewünschte Ausgabepfade definieren und auf **Starten** klicken.
-2. **Schritt 2 (Zuweisungsfenster):**
-   - Das Werkzeug liest alle eindeutigen (`distinct`) Werte aus der Straßen- und Landbedeckungsspalte inkl. Polygonanzahl aus.
-   - **Straßenkategorien:** Kategorien mit Raumwirkung anhaken und jeweils **Beeinflussungsdistanz [m]** sowie **Widerstandswert** (`0.0–1.0` oder `NULL`) festlegen. Nicht angehakte Kategorien erhalten automatisch keine Raumwirkung und den Standard-Widerstand (`0.80`, individuell überschreibbar).
-   - **Sonstige Landbedeckung:** Jeder LC-Klasse einen Widerstandswert (`0.0–1.0` oder `NULL`) zuweisen.
-   - Optional über **„Parameter in Textdatei speichern...“** die gesamte Konfiguration sichern und mit **OK** die Berechnung starten.
+### Interactive Workflow (2 Steps)
+1. **Step 1 (Main Dialog):**
+   - Select the four input datasets (*Forests/Woodlands*, *Settlements*, *Roads*, *Other Land Cover*), the *Study Area*, and the desired *Output Raster Resolution [m]*.
+   - Specify the *Road Category Field* (optional) and the *Land Cover Class Field* for other land cover.
+   - Configure area thresholds (ha), spatial effect distances (m), and output destinations, then click **Run**.
+2. **Step 2 (Assignment Dialog):**
+   - The tool scans and lists all `distinct` values from the road category and land cover fields along with polygon counts.
+   - **Road Categories:** Check categories that should exert a spatial effect and define their **Influence Distance [m]** and **Resistance Value** (`0.0–1.0` or `NULL`). Unchecked categories automatically receive no spatial effect and the default resistance (`0.80`, individually editable).
+   - **Other Land Cover:** Assign a resistance value (`0.0–1.0` or `NULL`) to each land cover class.
+   - Optionally save the complete configuration via **"Parameter in Textdatei speichern..."** and click **OK** to start processing.
 
-### Neustart mit gespeicherter Parameterdatei
-1. Werkzeug öffnen und unter **`0. Optional: Gespeicherte Parameter-Textdatei (.txt) beim Neustart einlesen`** eine zuvor gespeicherte `.txt`-Datei wählen.
-2. Ausgabedatei festlegen und direkt auf **Starten** klicken – sämtliche Datenquellen, Schwellenwerte, Distanzen und Klassenzuweisungen werden automatisch geladen und im Schritt-2-Fenster zur Kontrolle vorbelegt.
+### Restarting from a Saved Parameter File
+1. Open the tool and select a previously saved `.txt` file under **`0. Optional: Gespeicherte Parameter-Textdatei (.txt) beim Neustart einlesen`**.
+2. Choose the output raster path and click **Run** directly — all dataset sources, thresholds, distances, and class assignments are loaded automatically and pre-populated in Step 2 for review.
 
-### Batch- / Headless-Ausführung
-Für automatisierte Läufe (z. B. Modellierer oder `qgis_process`) können Zuweisungen über die erweiterten Parameter `ROAD_MAPPING_JSON` und `LC_MAPPING_JSON` übergeben werden:
+### Batch / Headless Execution
+For automated runs (e.g., Graphical Modeler or `qgis_process`), pass road and land cover mappings directly via the advanced parameters `ROAD_MAPPING_JSON` and `LC_MAPPING_JSON`:
 
 ```json
 // ROAD_MAPPING_JSON
 {"A": {"dist": 100, "res": 1.0}, "B": {"dist": 50, "res": 1.0}, "FW": {"dist": 0, "res": 0.8}}
 
 // LC_MAPPING_JSON
-{"ACKERLAND": 0.4, "GRÜNLAND": 0.1, "ALMEN": 0.1, "SPEZIALKULTUREN": 0.5}
+{"CROPLAND": 0.4, "GRASSLAND": 0.1, "ALPINE_PASTURE": 0.1, "SPECIAL_CROPS": 0.5}
 ```
 
 ---
 
-## Methodik & Berechnungsregeln
+## Methodology & Calculation Rules
 
-### Einzellayer & Raumwirkungsfunktionen
+### Individual Layers & Spatial Effect Functions
 
-Jeder der vier Eingangsdatensätze wird auf Basis seiner Geometrie und Attributik in einen thematischen Einzellayer überführt. Zusammenhängende Wald- und Siedlungskomplexe werden vor der Größenklassifikation zu Patches aggregiert.
+Each of the four input datasets is converted into a thematic intermediate raster layer. Contiguous forest and settlement polygons are aggregated into patches prior to area-based classification.
 
-| Einzellayer | Kategorie / Größengruppe | Innenwert | Raumwirkung im Pufferbereich ($0 < d \le D_{\max}$) | Hintergrund |
+| Individual Layer | Category / Size Class | Interior Value | Spatial Effect in Buffer Zone ($0 < d \le D_{\max}$) | Background |
 | :--- | :--- | :---: | :--- | :---: |
-| **1. Waldgebiete / Gehölze** | Kleinstwälder ($< 0{,}5\text{ ha}$) | `0.05` | Fixer Wert `0.05` innerhalb `25 m` Puffer | `0.0` (inaktiv) |
-| | Waldflächen ($\ge 0{,}5\text{ ha}$), 3 Gruppen (Standard: `< 5 ha`, `5–25 ha`, `≥ 25 ha`) | `0.01` | **Positiv**, linear ansteigend von `0.01` (Waldgrenze) bis `1.00` bei $D_{\max}$ (Standard: `50 / 150 / 300 m`) | `0.0` (inaktiv) |
-| **2. Siedlungskörper** | Kleinstsiedlungen ($\le 0{,}5\text{ ha}$) | `1.00` | Keine Raumwirkung | `0.0` (inaktiv) |
-| | Siedlungen ($> 0{,}5\text{ ha}$), 3 Kategorien (Standard: `< 2 ha`, `2–25 ha`, `≥ 25 ha`) | `1.00` | **Negativ**, linear abnehmend von `1.00` (Grenze) bis `0.01` bei $D_{\max}$ (Standard: `100 / 300 / 600 m`) | `0.0` (inaktiv) |
-| **3. Straßen** | Selektierte Kategorien | $R_{\text{Straße}}$ (Standard `1.00`) | **Negativ**, linear abnehmend von $R_{\text{Straße}}$ bis `0.01` bei $D_{\max}$ | `0.0` (inaktiv) |
-| | Nicht selektierte Kategorien | $R_{\text{Straße}}$ (Standard `0.80`) | Keine Raumwirkung | `0.0` (inaktiv) |
-| **4. Sonstige Landbedeckung** | Eindeutige (`distinct`) LC-Klassen | `0.00–1.00` oder `NULL` | Keine Raumwirkung | `0.0` (inaktiv) |
+| **1. Forests / Woodlands** | Small woodlands ($< 0.5\text{ ha}$) | `0.05` | Fixed value `0.05` within `25 m` buffer | `0.0` (inactive) |
+| | Forests ($\ge 0.5\text{ ha}$), 3 groups by area (default: `< 5 ha`, `5–25 ha`, `≥ 25 ha`) | `0.01` | **Positive**, linear increase from `0.01` (forest edge) to `1.00` at $D_{\max}$ (default: `50 / 150 / 300 m`) | `0.0` (inactive) |
+| **2. Settlements** | Small settlements ($\le 0.5\text{ ha}$) | `1.00` | No spatial effect | `0.0` (inactive) |
+| | Settlements ($> 0.5\text{ ha}$), 3 categories by area (default: `< 2 ha`, `2–25 ha`, `≥ 25 ha`) | `1.00` | **Negative**, linear decrease from `1.00` (boundary) to `0.01` at $D_{\max}$ (default: `100 / 300 / 600 m`) | `0.0` (inactive) |
+| **3. Roads** | Selected categories | $R_{\text{road}}$ (default `1.00`) | **Negative**, linear decrease from $R_{\text{road}}$ to `0.01` at $D_{\max}$ | `0.0` (inactive) |
+| | Unselected categories | $R_{\text{road}}$ (default `0.80`) | No spatial effect | `0.0` (inactive) |
+| **4. Other Land Cover** | Distinct LC classes | `0.00–1.00` or `NULL` | No spatial effect | `0.0` (inactive) |
 
-Für die distanzabhängigen Raumwirkungen gelten bei euklidischem Abstand $d$ zur Außengrenze:
+For Euclidean distance $d$ from the outer boundary within the spatial effect zone ($0 < d \le D_{\max}$), resistance values follow linear transition functions:
 
-$$R_{\text{Wald}}(d) = 0{,}01 + \frac{d}{D_{\max}} \cdot (1{,}00 - 0{,}01)$$
+$$R_{\text{forest}}(d) = 0.01 + \frac{d}{D_{\max}} \cdot (1.00 - 0.01)$$
 
-$$R_{\text{Störung}}(d) = R_{\text{Start}} - \frac{d}{D_{\max}} \cdot (R_{\text{Start}} - 0{,}01)$$
+$$R_{\text{disturbance}}(d) = R_{\text{start}} - \frac{d}{D_{\max}} \cdot (R_{\text{start}} - 0.01)$$
 
-mit $R_{\text{Start}} = 1{,}00$ für Siedlungen und $R_{\text{Start}} = \max(0{,}01;\; R_{\text{Straße}})$ für selektierte Straßenkategorien. Bei Überlappungen innerhalb desselben Layers setzt sich beim Wald der niedrigere Widerstand ($\min$) und bei Siedlungen sowie Straßen der höhere Störungswiderstand ($\max$) durch.
+where $R_{\text{start}} = 1.00$ for settlements and $R_{\text{start}} = \max(0.01,\; R_{\text{road}})$ for selected road categories. Where buffers overlap within the same layer, forests take the minimum resistance ($\min$), whereas settlements and roads take the maximum disturbance resistance ($\max$).
 
-<!-- PLATZHALTER ABBILDUNG 2: Hier die Grafik "Raumwirkungsfunktionen & Widerstandsprofile der Einzellayer" ablegen -->
-![Raumwirkungsfunktionen und Widerstandsprofile der Einzellayer](docs/abb2_raumwirkungsfunktionen.jpg)
-*Abbildung 2: Lineare Raumwirkungsfunktionen und Widerstandsprofile für Waldgebiete, Siedlungskörper und Straßenkategorien.*
-
----
-
-### Overlay-Algorithmus & dynamische Mittelwertbildung
-
-Um zu verhindern, dass inaktive Hintergrundflächen (`0.0`) den Gesamtwiderstand künstlich absenken, wird für jede Rasterzelle $(x, y)$ außerhalb der geschlossenen Wald-, Siedlungs- und Straßenflächen das **dynamische arithmetische Mittel** nur über die tatsächlich aktiven Layer $A(x,y)$ mit der Anzahl $n(x,y) = \vert{}A(x,y)\vert{} \in \{0,1,2,3,4\}$ berechnet:
-
-$$R_{\text{Matrix}}(x,y) = \begin{cases} \dfrac{1}{n(x,y)} \displaystyle\sum_{i \in A(x,y)} R_i(x,y) & \text{für } n(x,y) > 0 \\ 0{,}50 & \text{für } n(x,y) = 0 \end{cases}$$
-
-<!-- PLATZHALTER ABBILDUNG 3: Hier die Grafik "Überlagerungslogik & Dynamische Mittelwertbildung" ablegen -->
-![Überlagerungslogik und dynamische Mittelwertbildung](docs/abb3_overlay_logik.jpg)
-*Abbildung 3: Pixelweise Überlagerung der vier Einzellayer, Berechnung des dynamischen Mittelwerts bei 3 aktiven Layern sowie Sonderregeln und QML-Farbskala.*
-
-Nach der additiven Verknüpfung werden die verbindlichen Innenwerte und Masken in folgender Priorität auf das Gesamtraster angewendet:
-
-1. **Explizite `NULL`-Klassen** (aus Sonstiger Landbedeckung) → `NoData`
-2. **Waldflächen ($\ge 0{,}5\text{ ha}$)** → `0.01`
-3. **Straßenflächen** → kategorieeigener Widerstandswert $R_{\text{Straße}}$ (Standard `1.00` selektiert / `0.80` nicht selektiert)
-4. **Siedlungskörper** (alle Größenklassen) → `1.00` (bzw. definierter Kleinstsiedlungs-Standardwert)
-5. **Außerhalb des Untersuchungsgebiets** → `NoData` (`-9999.0`)
+<!-- PLACEHOLDER FIGURE 2: Place the "Spatial Effect Functions & Resistance Profiles" graphic here -->
+![Spatial Effect Functions and Resistance Profiles](docs/fig2_spatial_effect_functions.jpg)
+*Figure 2: Linear spatial effect functions and resistance profiles for forests/woodlands, settlements, and road categories.*
 
 ---
 
-## Parameter-Dokumentation & Reproduzierbarkeit (.txt)
+### Overlay Algorithm & Dynamic Mean Calculation
 
-Alle Einstellungen werden in einer menschenlesbaren Textdatei gespeichert (UTF-8-Export; beim Import fehlertolerant gegenüber UTF-8, UTF-8-BOM und Windows-ANSI/cp1252).
+To prevent inactive background pixels (`0.0`) from artificially lowering resistance values, the overlay algorithm computes the **dynamic arithmetic mean** for every cell $(x, y)$ outside interior forest, settlement, and road polygons using only the active layers $A(x,y)$ with count $n(x,y) = \vert{}A(x,y)\vert{} \in \{0, 1, 2, 3, 4\}$:
+
+$$R_{\text{matrix}}(x,y) = \begin{cases} \dfrac{1}{n(x,y)} \displaystyle\sum_{i \in A(x,y)} R_i(x,y) & \text{if } n(x,y) > 0 \\ 0.50 & \text{if } n(x,y) = 0 \end{cases}$$
+
+<!-- PLACEHOLDER FIGURE 3: Place the "Overlay Logic & Dynamic Mean Calculation" graphic here -->
+![Overlay Logic and Dynamic Mean Calculation](docs/fig3_overlay_logic.jpg)
+*Figure 3: Pixel-level overlay of the four thematic layers, dynamic mean calculation across 3 active layers, special rules, and QML color ramp.*
+
+Following the additive combination, deterministic interior values and masks are applied in the following priority order:
+
+1. **Explicit `NULL` classes** (from Other Land Cover) → `NoData`
+2. **Forest areas ($\ge 0.5\text{ ha}$)** → `0.01`
+3. **Road areas** → category-specific resistance $R_{\text{road}}$ (default `1.00` for selected / `0.80` for unselected)
+4. **Settlements** (all size classes) → `1.00` (or configured small-settlement default)
+5. **Outside the study area** → `NoData` (`-9999.0`)
+
+---
+
+## Parameter Documentation & Reproducibility (.txt)
+
+All parameters are documented in a plain-text configuration file (exported as UTF-8; fault-tolerant import supporting UTF-8, UTF-8-BOM, and Windows-ANSI/cp1252).
 
 <details>
-<summary><strong>Beispiel einer generierten Parameter-Textdatei anzeigen</strong></summary>
+<summary><strong>View example of a generated parameter file</strong></summary>
 
 ```ini
 # ==============================================================================
@@ -153,18 +153,18 @@ Alle Einstellungen werden in einer menschenlesbaren Textdatei gespeichert (UTF-8
 # ==============================================================================
 
 [DATENSAETZE]
-INPUT_FOREST = C:/Daten/wald.gpkg|layername=wald
-INPUT_FOREST_NAME = wald
-INPUT_SETTLEMENT = C:/Daten/siedlung.gpkg|layername=siedlung
-INPUT_SETTLEMENT_NAME = siedlung
-INPUT_ROADS = C:/Daten/strassen.gpkg|layername=strassen
-INPUT_ROADS_NAME = strassen
+INPUT_FOREST = C:/Data/forest.gpkg|layername=forest
+INPUT_FOREST_NAME = forest
+INPUT_SETTLEMENT = C:/Data/settlements.gpkg|layername=settlements
+INPUT_SETTLEMENT_NAME = settlements
+INPUT_ROADS = C:/Data/roads.gpkg|layername=roads
+INPUT_ROADS_NAME = roads
 ROAD_FIELD = EDGECAT
-INPUT_OTHER_LC = C:/Daten/invekos.gpkg|layername=fnar
-INPUT_OTHER_LC_NAME = fnar
-LC_FIELD = FNAR_BEZEICHNUNG
-STUDY_AREA = C:/Daten/untersuchungsgebiet.gpkg|layername=gebiet
-STUDY_AREA_NAME = gebiet
+INPUT_OTHER_LC = C:/Data/landcover.gpkg|layername=landcover
+INPUT_OTHER_LC_NAME = landcover
+LC_FIELD = LC_CLASS
+STUDY_AREA = C:/Data/study_area.gpkg|layername=study_area
+STUDY_AREA_NAME = study_area
 
 [RASTER_UND_AUSGABE]
 RESOLUTION = 25.0
@@ -197,7 +197,7 @@ ROAD_SELECTED_VAL = 1.0
 ROAD_UNSELECTED_VAL = 0.8
 
 [STRASSEN_KATEGORIEN_ZUWEISUNG]
-# Format: Kategorie = Beeinflussungsdistanz [m] | Widerstandswert
+# Format: Category = Influence Distance [m] | Resistance Value
 A = 100.0 | 1.0
 B = 50.0 | 1.0
 L = 25.0 | 0.9
@@ -208,55 +208,55 @@ GW = 0.0 | 0.8
 DEFAULT_OTHER_LC_VAL = 0.5
 
 [LC_KLASSEN_ZUWEISUNG]
-ACKERLAND = 0.4
-ALMEN = 0.1
-GRÜNLAND = 0.1
-SPEZIALKULTUREN = 0.5
+CROPLAND = 0.4
+ALPINE_PASTURE = 0.1
+GRASSLAND = 0.1
+SPECIAL_CROPS = 0.5
 ```
 
 </details>
 
 ---
 
-## Performance-Architektur
+## Performance Architecture
 
-| Optimierung | Beschreibung |
+| Optimization | Description |
 | :--- | :--- |
-| **Direkte C++-Rasterung (`OGR → GDAL`)** | OGR-Dateiquellen (`.gpkg`, `.shp`) im Ziel-KBS werden bei deaktiviertem Repair direkt über `gdal.RasterizeLayer` ohne Python-Feature-Schleife gerastert. |
-| **SciPy-freie Patch-Bildung (`NumPy-RLE`)** | Ersetzt rechenintensives Vektor-Dissolve durch eine 8er-Nachbarschafts-Connected-Components-Analyse auf Basis von Run-Length-Encoding und Union-Find (optional weiterhin klassisches Vektor-Dissolve + `Repair geometries (Structure)` zuschaltbar). |
-| **Zugeschnittene Proximity-Berechnung** | `gdal.ComputeProximity` läuft nur auf der minimalen Bounding-Box aktiver Pixel zzgl. Puffer (`MAXDIST`). Identische Straßen-Distanz-/Widerstands-Paare werden gruppiert. |
-| **Kompakte RAM-Nutzung** | Masken, Überlagerungszähler und Innenbereich-Flags belegen jeweils `1 Byte/Pixel` (`uint8`); Zwischenlayer werden direkt in den Summen-Akkumulator überführt und freigegeben. |
-| **Multi-Thread-GeoTIFF** | Ausgabe mit `COMPRESS=LZW`, `PREDICTOR=3`, `TILED=YES`, `NUM_THREADS=ALL_CPUS` und `BIGTIFF=IF_SAFER`. |
+| **Direct C++ Rasterization (`OGR → GDAL`)** | OGR file sources (`.gpkg`, `.shp`) matching the target CRS are rasterized directly via `gdal.RasterizeLayer` without a Python feature loop when geometry repair is disabled. |
+| **SciPy-Free Patch Labeling (`NumPy-RLE`)** | Replaces costly vector dissolves with an 8-connectivity connected-components algorithm using Run-Length Encoding and Union-Find (classic vector dissolve + `Repair geometries (Structure)` remains available as an option). |
+| **Cropped Proximity Computation** | `gdal.ComputeProximity` executes only on the tight bounding box of active pixels plus buffer (`MAXDIST`). Identical road distance/resistance pairs are grouped automatically. |
+| **Low Memory Footprint** | Masks, overlap counters, and interior flags each use `1 byte/pixel` (`uint8`); intermediate layers are accumulated immediately and freed from RAM. |
+| **Multi-Threaded GeoTIFF Export** | Written with `COMPRESS=LZW`, `PREDICTOR=3`, `TILED=YES`, `NUM_THREADS=ALL_CPUS`, and `BIGTIFF=IF_SAFER`. |
 
-> **Hinweis zur Auflösung bei Kleinstwäldern:** Ist der Kleinstwald-Buffer (`25 m`) kleiner als die gewählte Rasterauflösung (z. B. `30 m`), erhalten im schnellen Raster-Modus die Kleinstwald-Pixel selbst den Wert `0.05`. Für eine exakte geometrische Pufferung unterhalb der Zellgröße entweder eine feinere Auflösung (z. B. `10 m`) wählen oder den Vektor-Modus aktivieren.
+> **Resolution Note for Small Woodlands:** If the small-woodland buffer (`25 m`) is smaller than the chosen raster cell size (e.g., `30 m`), fast raster mode assigns `0.05` to the small-woodland pixels themselves. For sub-pixel geometric buffering, choose a finer resolution (e.g., `10 m`) or switch to vector dissolve mode.
 
 ---
 
-## Ausgaben & QML-Farbskala
+## Outputs & QML Color Ramp
 
-- **Pflichtausgabe:** Gesamtergebnis des Widerstandsmodells als 32-Bit-Float GeoTIFF (`NoData = -9999.0`).
-- **Optionale Einzellayer:** Separate GeoTIFFs für *Waldgebiete/Gehölze*, *Siedlungskörper*, *Straßen* und *Sonstige Landbedeckung* zur Qualitätskontrolle.
-- **Automatischer QML-Stil:** Neben jedem ausgegebenen `.tif` wird bei aktivierter Option eine gleichnamige `.qml`-Datei erzeugt und beim Laden in QGIS direkt angewendet:
+- **Primary Output:** Combined resistance surface as a 32-bit float GeoTIFF (`NoData = -9999.0`).
+- **Optional Individual Layers:** Separate GeoTIFFs for *Forests/Woodlands*, *Settlements*, *Roads*, and *Other Land Cover* for quality assurance.
+- **Automatic QML Styling:** When enabled, a matching `.qml` style file is created alongside every output `.tif` and applied automatically upon loading in QGIS:
 
-| Widerstandswert | Farbe (Hex) | Interpretation |
+| Resistance Value | Color (Hex) | Interpretation |
 | :---: | :---: | :--- |
-| **`0.01`** | `#1a9641` (Dunkelgrün) | Sehr geringer Widerstand (Wald / Gehölze) |
-| **`0.05`** | `#38a852` (Grün) | Kleinstwald / `25 m`-Puffer |
-| **`0.25`** | `#a6d96a` (Hellgrün) | Geringer Widerstand |
-| **`0.50`** | `#ffffbf` (Gelb) | Mittlerer Widerstand / Standardwert |
-| **`0.75`** | `#fdae61` (Orange) | Hoher Widerstand |
-| **`1.00`** | `#d7191c` (Rot) | Maximaler Widerstand (Siedlung / Hauptstraße) |
+| **`0.01`** | `#1a9641` (Dark Green) | Very low resistance (Forests / Woodlands) |
+| **`0.05`** | `#38a852` (Green) | Small woodland / `25 m` buffer |
+| **`0.25`** | `#a6d96a` (Light Green) | Low resistance |
+| **`0.50`** | `#ffffbf` (Yellow) | Moderate resistance / Default value |
+| **`0.75`** | `#fdae61` (Orange) | High resistance |
+| **`1.00`** | `#d7191c` (Red) | Maximum resistance (Settlements / Major Roads) |
 
 ---
 
-## Repository-Struktur
+## Repository Structure
 
 ```text
 .
 ├── README.md
 ├── wildoekologisches_widerstandsmodell.py
 └── docs/
-    ├── abb1_gesamt_workflow.jpg
-    ├── abb2_raumwirkungsfunktionen.jpg
-    └── abb3_overlay_logik.jpg
+    ├── fig1_overall_workflow.jpg
+    ├── fig2_spatial_effect_functions.jpg
+    └── fig3_overlay_logic.jpg
 ```
