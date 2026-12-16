@@ -44,10 +44,10 @@ Landscape fragmentation caused by urban development and transport infrastructure
 - **Automatic QML Symbology:** Writes a sidecar `.qml` style file stretched from `0` to the **98th percentile** of valid corridor cells and applies a continuous pseudocolor renderer directly upon loading into QGIS.
 
 <p align="center">
-  <img src="docs/images/fig1_concept_group_isolation.png" alt="Figure 1: Concept overview showing study area masking and strict group isolation between Group 1 (1_xx) and Group 2 (2_xx)" width="850">
+  <img src="docs/images/CoreAreas_1.jpeg" alt="Figure 1: Concept overview showing study area masking and strict group isolation between Group 1 (1_xx) and Group 2 (2_xx)" width="850">
 </p>
 
-> **Figure 1 (Placeholder — `docs/images/fig1_concept_group_isolation.png`):** *Conceptual overview of the algorithm: input resistance surface, optional study area mask, strict group isolation (`1_xx` vs. `2_xx` with prohibited cross-group connections), and resulting QGIS output layers (LCP, NLCC, and Link Sticks).*
+> **Figure 1:** *Conceptual overview of the algorithm: input resistance surface, optional study area mask, strict group isolation (`1_xx` vs. `2_xx` with prohibited cross-group connections), and resulting QGIS output layers (LCP, NLCC, and Link Sticks).*
 
 ---
 
@@ -149,10 +149,10 @@ $$\text{NLCC}_{AB}(x) = \text{CWD}_A(x) + \text{CWD}_B(x) - \text{LCD}_{AB}$$
 $$\text{NLCC}_{\text{mosaic}}(x) = \min_{(A, B)} \text{NLCC}_{AB}(x)$$
 
 <p align="center">
-  <img src="docs/images/fig2_cwd_to_nlcc_methodology.png" alt="Figure 2: Step-by-step calculation from resistance raster to CWD, NLCC formula, and automatic QML symbology" width="850">
+  <img src="docs/images/Steps_2.jpeg" alt="Figure 2: Step-by-step calculation from resistance raster to CWD, NLCC formula, and automatic QML symbology" width="850">
 </p>
 
-> **Figure 2 (Placeholder — `docs/images/fig2_cwd_to_nlcc_methodology.png`):** *Step-by-step raster calculation from landscape resistance ($R$) through Cost-Weighted Distance ($\text{CWD}$) and the normalization formula ($\text{NLCC} = \text{CWD}_A + \text{CWD}_B - \text{LCD}_{AB}$) to the automatically styled QGIS corridor raster.*
+> **Figure 2:** *Step-by-step raster calculation from landscape resistance ($R$) through Cost-Weighted Distance ($\text{CWD}$) and the normalization formula ($\text{NLCC} = \text{CWD}_A + \text{CWD}_B - \text{LCD}_{AB}$) to the automatically styled QGIS corridor raster.*
 
 ### 4.4 Windowed GDAL Streaming & RAM Guard
 
@@ -196,10 +196,10 @@ Standard raster graph implementations fail on nationwide high-resolution dataset
 | **QML Color Palette** | `COLOR_PALETTE` | Enum | `0` | `0`: **Magma Inverted** (Yellow → Orange → Purple)<br>`1`: **Viridis Inverted** (Yellow → Green → Indigo)<br>`2`: **Classic Red-Yellow-Blue** (Linkage Mapper style) |
 
 <p align="center">
-  <img src="docs/images/fig3_qgis_toolbox_dialog.png" alt="Figure 3: QGIS Processing Toolbox dialog showing all input parameters" width="750">
+  <img src="docs/images/QGS_UI_3.jpeg" alt="Figure 3: QGIS Processing Toolbox dialog showing all input parameters" width="750">
 </p>
 
-> **Figure 3 (Placeholder — `docs/images/fig3_qgis_toolbox_dialog.png`):** *Screenshot of the QGIS Processing Toolbox parameter dialog with recommended default settings (`TARGET_CELL_SIZE = 0`, `SEARCH_BUFFER = 0`).*
+> **Figure 3:** *Screenshot of the QGIS Processing Toolbox parameter dialog with recommended default settings (`TARGET_CELL_SIZE = 0`, `SEARCH_BUFFER = 0`).*
 
 ---
 
@@ -230,10 +230,10 @@ Standard raster graph implementations fail on nationwide high-resolution dataset
 | `cwd_lcp_r` | Double | Ratio $\text{CWD} / \text{LCP Length}$ (mean resistance encountered per map unit along the path) |
 
 <p align="center">
-  <img src="docs/images/fig4_qgis_sample_output.png" alt="Figure 4: Sample QGIS map canvas displaying automatically styled NLCC corridors, LCP lines, and grouped core areas" width="850">
+  <img src="docs/images/QGIS_Map_4.jpeg" alt="Figure 4: Sample QGIS map canvas displaying automatically styled NLCC corridors, LCP lines, and grouped core areas" width="850">
 </p>
 
-> **Figure 4 (Placeholder — `docs/images/fig4_qgis_sample_output.png`):** *Example QGIS map output displaying automatically styled NLCC corridors (Magma Inverted palette), overlaid Least-Cost Paths (`OUTPUT_LCP`), and labeled core area polygons.*
+> **Figure 4:** *Example QGIS map output displaying automatically styled NLCC corridors (Magma Inverted palette), overlaid Least-Cost Paths (`OUTPUT_LCP`), and labeled core area polygons.*
 
 ---
 
@@ -301,10 +301,10 @@ Two complementary workflows can be applied directly to the outputs of this tool:
 | **Medium–High** | **Narrow / Moderate current** | **Secondary Bottleneck** — suitable for stepping-stone habitat restoration |
 
 <p align="center">
-  <img src="docs/images/fig5_pinch_points.png" alt="Figure 5: Comparison between a diffuse corridor and a critical pinch point with conservation prioritization" width="850">
+  <img src="docs/images/figure_5.jpeg" alt="Figure 5: Comparison between a diffuse corridor and a critical pinch point with conservation prioritization" width="850">
 </p>
 
-> **Figure 5 (Placeholder — `docs/images/fig5_pinch_points.png`):** *Comparison between a wide, resilient diffuse corridor and a critical pinch point constrained by urban areas and highways, along with identification methods and conservation prioritization.*
+> **Figure 5:** *Comparison between a wide, resilient diffuse corridor and a critical pinch point constrained by urban areas and highways, along with identification methods and conservation prioritization.*
 
 ---
 
